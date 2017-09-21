@@ -124,6 +124,8 @@ namespace SigmaBinaryPlugin
 
                 /// Set Barycenter
 
+                sbBarycenter.generatedBody.orbitDriver.orbit = new Orbit(sbPrimary.generatedBody.orbitDriver.orbit);
+                sbBarycenter.orbit.referenceBody = sbPrimary.orbit.referenceBody;
                 cbBarycenter.GeeASL = (cbPrimary.Mass + cbSecondary.Mass) / 1e5 * 6.674e-11d / Math.Pow(cbBarycenter.Radius, 2) / 9.80665d;
                 cbBarycenter.rotationPeriod = 0;
                 Debug.Log("SigmaBinary.SetBarycenter", "Printing orbital parameters of primary " + sbPrimary.name + " for reference.");
