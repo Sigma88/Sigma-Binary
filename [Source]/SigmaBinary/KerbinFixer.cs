@@ -86,7 +86,7 @@ namespace SigmaBinaryPlugin
                         if (target == parent)
                         {
                             trackingstation.AddRange(children);
-                            Debug.Log(children.Count + " child MapObjects added to 'trackingstation'.");
+                            Debug.Log("TrackingStationFixer", children.Count + " child MapObjects added to 'trackingstation'.");
                             Debug.Log("TrackingStationFixer", "New count of elements in 'trackingstation' = " + trackingstation.Count);
                         }
                     }
