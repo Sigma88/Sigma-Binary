@@ -169,9 +169,6 @@ namespace SigmaBinaryPlugin
                 else
                 {
                     sbBarycenter.generatedBody.orbitRenderer.orbitColor = sbPrimary.generatedBody.orbitRenderer.orbitColor;
-                    Debug.Log("color test", sbPrimary.name + " color = " + sbPrimary?.orbit?.color?.value);
-                    Debug.Log("color test", sbPrimary.name + " color = " + sbPrimary?.generatedBody?.orbitRenderer?.orbitColor);
-                    Debug.Log("color test", sbPrimary.name + " color = " + sbPrimary?.generatedBody?.orbitDriver?.orbitColor);
                     Debug.Log("SigmaBinary.SetBarycenter", "Barycenter " + sbBarycenter.name + " orbit line color copied from primary " + sbPrimary.name + ". color = " + sbPrimary.generatedBody.orbitRenderer.orbitColor);
                 }
 
@@ -446,43 +443,18 @@ namespace SigmaBinaryPlugin
                     // Patch orbit using the original 'PostSpawnOrbit' node
                     if (patch?.values?.Count > 0)
                     {
-                        if (body.generatedBody.celestialBody.orbit != null)
-                        {
-                            // Create a new loader
-                            OrbitLoader loader = new OrbitLoader(body.generatedBody.celestialBody);
-                            loader.currentBody = body.generatedBody;
+                        // Create a new loader
+                        OrbitLoader loader = new OrbitLoader(body.generatedBody);
 
-                            // Apply the patch to the loader
-                            Parser.LoadObjectFromConfigurationNode(loader, patch, "Kopernicus");
+                        // Apply the patch to the loader
+                        Parser.LoadObjectFromConfigurationNode(loader, patch, "Kopernicus");
+                        Debug.Log("SigmaBinary.OrbitPatcher", "Patched orbit of body " + body.name + " using 'PostSpawnOrbit' node");
 
-                            // Update the orbit of the body
-                            body.generatedBody.orbitDriver.orbit = new Orbit(loader.orbit);
-                            Debug.Log("SigmaBinary.OrbitPatcher", "Patched orbit of body " + body.name + " using 'PostSpawnOrbit' node");
-                        }
-                        // This 'else' is here to make sure stars don't give us trouble
-                        else
-                        {
-                            OrbitLoader loader = new OrbitLoader();
-                            loader.orbit = new Orbit();
-                            loader.orbit.referenceBody = body.generatedBody.orbitDriver.orbit.referenceBody;
-                            loader.currentBody = body.generatedBody;
-                            Parser.LoadObjectFromConfigurationNode(loader, patch, "Kopernicus");
-                            if (!patch.HasValue("inclination")) loader.orbit.inclination = 0;
-                            if (!patch.HasValue("eccentricity")) loader.orbit.eccentricity = 0;
-                            if (!patch.HasValue("semiMajorAxis")) loader.orbit.semiMajorAxis = 0;
-                            if (!patch.HasValue("longitudeOfAscendingNode")) loader.orbit.LAN = 0;
-                            if (!patch.HasValue("argumentOfPeriapsis")) loader.orbit.argumentOfPeriapsis = 0;
-                            if (!patch.HasValue("meanAnomalyAtEpoch") && !patch.HasValue("meanAnomalyAtEpochD")) loader.orbit.meanAnomalyAtEpoch = 0;
-                            if (!patch.HasValue("epoch")) loader.orbit.epoch = 0;
-                            Debug.Log("SigmaBinary.OrbitPatcher", "Set missing orbit parameters of body " + body.name);
-
-                            body.generatedBody.orbitDriver.orbit = new Orbit(loader.orbit);
-                            Debug.Log("SigmaBinary.OrbitPatcher", "Patched orbit of body " + body.name + " using 'PostSpawnOrbit' node");
-                        }
-
+                        // Remove 'PostSpawnOrbit' node
                         body.generatedBody.Remove("orbitPatches");
                         Debug.Log("SigmaBinary.OrbitPatcher", "Body " + body.name + " 'PostSpawnOrbit' node removed.");
 
+                        // If the patch is used to reparent the body
                         if (patch.HasValue("referenceBody"))
                         {
                             body.orbit.referenceBody = patch.GetValue("referenceBody");
