@@ -7,7 +7,7 @@ using KSP.UI.Screens;
 namespace SigmaBinaryPlugin
 {
     [KSPAddon(KSPAddon.Startup.MainMenu, true)]
-    public class ArchivesFixerComponent : MonoBehaviour
+    class ArchivesFixerComponent : MonoBehaviour
     {
         void Update()
         {
@@ -24,7 +24,7 @@ namespace SigmaBinaryPlugin
         }
     }
 
-    public class ArchivesFixer : MonoBehaviour
+    class ArchivesFixer : MonoBehaviour
     {
         void Start()
         {

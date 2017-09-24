@@ -10,42 +10,42 @@ using Kopernicus.Configuration;
 namespace SigmaBinaryPlugin
 {
     [KSPAddon(KSPAddon.Startup.Instantly, true)]
-    public class SigmaBinary : MonoBehaviour
+    internal class SigmaBinary : MonoBehaviour
     {
         /// <summary> List of all objects of type 'Body'. </summary>
-        public static List<Body> ListOfBodies = new List<Body>();
+        internal static List<Body> ListOfBodies = new List<Body>();
         /// <summary> Dictionary of all secondary bodies. (Body.name, Body). </summary>
-        public static Dictionary<string, Body> ListOfBinaries = new Dictionary<string, Body>();
+        internal static Dictionary<string, Body> ListOfBinaries = new Dictionary<string, Body>();
 
         /// <summary> Dictionary storing the names of the primary and reference bodies for postspawn fixes. <para>Only used for planets with a Kerbin Template.</para> </summary>
-        public static Dictionary<string, string> kerbinFixer = new Dictionary<string, string>();
+        internal static Dictionary<string, string> kerbinFixer = new Dictionary<string, string>();
         /// <summary> Dictionary holding the name of a body and the orbital period that needs to be assigned to that body. </summary>
-        public static Dictionary<string, double> periodFixerList = new Dictionary<string, double>();
+        internal static Dictionary<string, double> periodFixerList = new Dictionary<string, double>();
         /// <summary> Dictionary holding primary and barycenter, needed for fixing the science archives post spawn. </summary>
-        public static Dictionary<PSystemBody, PSystemBody> archivesFixerList = new Dictionary<PSystemBody, PSystemBody>();
+        internal static Dictionary<PSystemBody, PSystemBody> archivesFixerList = new Dictionary<PSystemBody, PSystemBody>();
         /// <summary> Dictionary holding the CelestialBody of the orbital marker and the secondary body to fix the behaviour of the orbit lines. </summary>
-        public static Dictionary<CelestialBody, CelestialBody> mapViewFixerList = new Dictionary<CelestialBody, CelestialBody>();
+        internal static Dictionary<CelestialBody, CelestialBody> mapViewFixerList = new Dictionary<CelestialBody, CelestialBody>();
         /// <summary> You should never want this to be true. </summary>
-        public static bool IamSad = (Environment.GetCommandLineArgs().Contains("-nyan-nyan") && Environment.GetCommandLineArgs().Contains("-NoFun"));
+        internal static bool IamSad = (Environment.GetCommandLineArgs().Contains("-nyan-nyan") && Environment.GetCommandLineArgs().Contains("-NoFun"));
 
         /// <summary> Dictionary holding the names of two different secondary bodies. <para>The binary system of the first body needs to be processed before the one of the second body.</para> </summary>
-        public static Dictionary<string, Body> sigmabinaryLoadAfter = new Dictionary<string, Body>();
+        internal static Dictionary<string, Body> sigmabinaryLoadAfter = new Dictionary<string, Body>();
         /// <summary> Dictionary holding the secondary Body and the barycenter name. </summary>
-        public static Dictionary<Body, string> sigmabinarySBName = new Dictionary<Body, string>();
+        internal static Dictionary<Body, string> sigmabinarySBName = new Dictionary<Body, string>();
         /// <summary> List of secondary bodies in a binary system where the primary is tidally locked to the reference. </summary>
-        public static List<Body> sigmabinaryPrimaryLocked = new List<Body>();
+        internal static List<Body> sigmabinaryPrimaryLocked = new List<Body>();
         /// <summary> List of secondary bodies for which an orbit marker is required. </summary>
-        public static List<Body> sigmabinaryRedrawOrbit = new List<Body>();
+        internal static List<Body> sigmabinaryRedrawOrbit = new List<Body>();
         /// <summary> Dictionary holding the secondary Body and the description for the barycenter. </summary>
-        public static Dictionary<Body, string> sigmabinaryDescription = new Dictionary<Body, string>();
+        internal static Dictionary<Body, string> sigmabinaryDescription = new Dictionary<Body, string>();
         /// <summary> Dictionary holding the secondary Body and the orbit line color of the barycenter. </summary>
-        public static Dictionary<Body, Color> sigmabinaryOrbitColor = new Dictionary<Body, Color>();
+        internal static Dictionary<Body, Color> sigmabinaryOrbitColor = new Dictionary<Body, Color>();
         /// <summary> Dictionary holding the secondary Body and the orbit icon color of the barycenter. </summary>
-        public static Dictionary<Body, Color> sigmabinaryIconColor = new Dictionary<Body, Color>();
+        internal static Dictionary<Body, Color> sigmabinaryIconColor = new Dictionary<Body, Color>();
         /// <summary> Dictionary holding the secondary Body and the orbit draw mode of the barycenter. </summary>
-        public static Dictionary<Body, EnumParser<OrbitRenderer.DrawMode>> sigmabinaryMode = new Dictionary<Body, EnumParser<OrbitRenderer.DrawMode>>();
+        internal static Dictionary<Body, EnumParser<OrbitRenderer.DrawMode>> sigmabinaryMode = new Dictionary<Body, EnumParser<OrbitRenderer.DrawMode>>();
         /// <summary> Dictionary holding the secondary Body and the orbit icon mode of the barycenter. </summary>
-        public static Dictionary<Body, EnumParser<OrbitRenderer.DrawIcons>> sigmabinaryIcon = new Dictionary<Body, EnumParser<OrbitRenderer.DrawIcons>>();
+        internal static Dictionary<Body, EnumParser<OrbitRenderer.DrawIcons>> sigmabinaryIcon = new Dictionary<Body, EnumParser<OrbitRenderer.DrawIcons>>();
 
         void Start()
         {
@@ -437,8 +437,6 @@ namespace SigmaBinaryPlugin
                             Debug.Log("SigmaBinary.OrbitPatcher", "'sphereOfInfluence' of body " + body.name + " needs to be recalculated.");
                         }
                     }
-
-                    Debug.Log("Orbit patch = " + patch + ", nr of values = " + patch?.values?.Count);
 
                     // Patch orbit using the original 'PostSpawnOrbit' node
                     if (patch?.values?.Count > 0)
