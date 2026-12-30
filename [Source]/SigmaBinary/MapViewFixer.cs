@@ -1,17 +1,23 @@
-using System.Linq;
+using System;
+using System.Collections;
 using System.Reflection;
-using UnityEngine;
+using KSP.Localization;
 using KSP.UI.Screens.Mapview;
 using KSP.UI.Screens.Mapview.MapContextMenuOptions;
-using KSP.Localization;
-
+using UnityEngine;
 
 namespace SigmaBinaryPlugin
 {
     [KSPAddon(KSPAddon.Startup.MainMenu, true)]
     class MapViewFixer : MonoBehaviour
     {
-        FieldInfo[] fields;
+        private const BindingFlags TargeterFields = BindingFlags.NonPublic | BindingFlags.Instance;
+        private static readonly FieldInfo MenuMode = typeof(OrbitTargeter).GetField("menuDrawMode", TargeterFields);
+        private static readonly FieldInfo ContextMenu = typeof(OrbitTargeter).GetField("ContextMenu", TargeterFields);
+        private static readonly FieldInfo OrbitHit = typeof(OrbitTargeter).GetField("orbitCastHit", TargeterFields);
+        private static readonly object TargetMode = Enum.Parse(MenuMode.FieldType, "TARGET");
+
+        private MapContextMenu redirectedMenu;
 
         void Awake()
         {
@@ -20,63 +26,55 @@ namespace SigmaBinaryPlugin
 
         void LateUpdate()
         {
-            if (MapView.MapIsEnabled)
-            {
-                if (fields == null)
+            if (!MapView.MapIsEnabled || SigmaBinary.orbitMarkerTargets.Count == 0)
+                return;
+
+            OrbitTargeter targeter = FlightGlobals.ActiveVessel?.orbitTargeter;
+            if (targeter == null || !Equals(MenuMode.GetValue(targeter), TargetMode))
+                return;
+
+            MapContextMenu menu = (MapContextMenu)ContextMenu.GetValue(targeter);
+            if (menu == null || menu == redirectedMenu)
+                return;
+
+            var hit = (OrbitRendererBase.OrbitCastHit)OrbitHit.GetValue(targeter);
+            OrbitDriver marker = hit.or != null ? hit.or.driver : null;
+            if (marker == null || marker.celestialBody == null ||
+                !SigmaBinary.orbitMarkerTargets.TryGetValue(marker.celestialBody.transform.name, out string targetName))
+                return;
+
+            CelestialBody body = PSystemManager.Instance.localBodies.Find(candidate => candidate.transform.name == targetName);
+            if (body == null)
+                return;
+
+            StartCoroutine(RedirectMenu(targeter, menu, hit, body));
+        }
+
+        private IEnumerator RedirectMenu(OrbitTargeter targeter, MapContextMenu menu, OrbitRendererBase.OrbitCastHit hit, CelestialBody body)
+        {
+            menu.Dismiss();
+            // PopupDialog invokes the stock menu's dismissal callback when Unity destroys it at the end of the frame.
+            yield return null;
+            if (!MapView.MapIsEnabled || targeter == null || FlightGlobals.ActiveVessel?.orbitTargeter != targeter ||
+                body == null || ContextMenu.GetValue(targeter) != null)
+                yield break;
+
+            MapContextMenu replacement = null;
+            replacement = MapContextMenu.Create(
+                Localizer.Format(body.displayName).LocalizeRemoveGender(), new Rect(0.5f, 0.5f, 300f, 75f), hit,
+                () =>
                 {
-                    FieldInfo mode_f = typeof(OrbitTargeter).GetFields(BindingFlags.NonPublic | BindingFlags.Instance).FirstOrDefault(f => f.FieldType.Name.EndsWith("MenuDrawMode"));
-                    Debug.Log("MapViewFixer", "Name of FieldInfo 'mode_f' should be 'menuDrawMode'. The name is = " + mode_f?.Name);
-
-                    FieldInfo context_f = typeof(OrbitTargeter).GetFields(BindingFlags.NonPublic | BindingFlags.Instance).FirstOrDefault(f => f.FieldType == typeof(MapContextMenu));
-                    Debug.Log("MapViewFixer", "Name of FieldInfo 'context_f' should be 'ContextMenu'. The name is = " + context_f?.Name);
-
-                    FieldInfo cast_f = typeof(OrbitTargeter).GetFields(BindingFlags.NonPublic | BindingFlags.Instance).FirstOrDefault(f => f.FieldType == typeof(OrbitRenderer.OrbitCastHit));
-                    Debug.Log("MapViewFixer", "Name of FieldInfo 'cast_f' should be 'orbitCastHit'. The name is = " + cast_f?.Name);
-
-                    fields = new FieldInfo[] { mode_f, context_f, cast_f };
-                }
-
-                if (FlightGlobals.ActiveVessel != null)
-                {
-                    OrbitTargeter targeter = FlightGlobals.ActiveVessel.orbitTargeter;
-
-                    int mode = (int)fields[0].GetValue(targeter);
-                    if (mode == 2)
+                    if (ReferenceEquals(ContextMenu.GetValue(targeter), replacement))
                     {
-                        OrbitRendererBase.OrbitCastHit cast = (OrbitRendererBase.OrbitCastHit)fields[2].GetValue(targeter);
-
-                        CelestialBody body = PSystemManager.Instance.localBodies.Find(b => b.transform.name == cast.or.discoveryInfo.name.Value);
-
-                        if (SigmaBinary.mapViewFixerList.ContainsKey(body))
-                        {
-                            CelestialBody body2 = PSystemManager.Instance.localBodies.Find(b => b.transform.name == SigmaBinary.mapViewFixerList[body].transform.name);
-
-                            ((MapContextMenu)fields[1].GetValue(targeter)).Dismiss();
-
-                            MapContextMenu context =
-                                MapContextMenu.Create
-                                (
-                                    Localizer.Format(body2.displayName).LocalizeRemoveGender(),
-                                    new Rect(0.5f, 0.5f, 300f, 75f), cast, () =>
-                                    {
-                                        fields[0].SetValue(targeter, 0);
-                                        fields[1].SetValue(targeter, null);
-                                    },
-                                    new SetAsTarget
-                                    (
-                                        body2.orbitDriver.Targetable,
-                                        () => FlightGlobals.fetch.VesselTarget
-                                    ),
-                                    new FocusObject
-                                    (
-                                        body2.orbitDriver
-                                    )
-                                );
-                            fields[1].SetValue(targeter, context);
-                        }
+                        targeter.ClearMenus();
+                        ContextMenu.SetValue(targeter, null);
                     }
-                }
-            }
+                },
+                new SetAsTarget(body.orbitDriver.Targetable, () => FlightGlobals.fetch.VesselTarget),
+                new FocusObject(body.orbitDriver));
+            redirectedMenu = replacement;
+            ContextMenu.SetValue(targeter, replacement);
+            MenuMode.SetValue(targeter, TargetMode);
         }
     }
 }

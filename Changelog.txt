@@ -1,3 +1,12 @@
+**Unreleased**
+
+- Build Sigma Binary for stock KSP 1.12.5 and KSP Retooled 1.13.0 with Kopernicus release-257.
+- Apply post-spawn orbit patches through the current Kopernicus loader and preserve orbit display settings as game enum values.
+- Redirect map actions on a generated orbit to the real secondary body and keep generated orbit markers out of the tracking station target list.
+- Use Retooled's encounter solver on Retooled and retain Sigma Binary's encounter fixes on stock KSP.
+- Keep Kopernicus startup callbacks valid across the loading scene change.
+
+
 **v1.7.4**
 
 - Changed folder for better install automation (CurseForge client)

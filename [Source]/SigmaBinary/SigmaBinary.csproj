@@ -1,75 +1,48 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<Project ToolsVersion="14.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
-    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
-    <ProjectGuid>{B3769F47-5A16-43C9-995F-1B3B15BE97CC}</ProjectGuid>
-    <OutputType>Library</OutputType>
-    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <KspRuntime Condition="'$(KspRuntime)' == ''">Stock</KspRuntime>
+    <TargetFramework Condition="'$(KspRuntime)' == 'Retooled'">netstandard2.1</TargetFramework>
+    <TargetFramework Condition="'$(TargetFramework)' == ''">net48</TargetFramework>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <RootNamespace>SigmaBinaryPlugin</RootNamespace>
-    <AssemblyName>SigmaBinary</AssemblyName>
-    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
-    <FileAlignment>512</FileAlignment>
-    <TargetFrameworkProfile />
+    <KspManagedPath Condition="'$(KspManagedPath)' == ''">$(KspGamePath)/KSP_x64_Data/Managed</KspManagedPath>
+    <KopernicusPluginsPath Condition="'$(KopernicusPluginsPath)' == ''">$(KspGamePath)/GameData/Kopernicus/Plugins</KopernicusPluginsPath>
+    <KopernicusAssembly>Kopernicus.dll</KopernicusAssembly>
   </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
-    <DebugSymbols>true</DebugSymbols>
-    <DebugType>full</DebugType>
-    <Optimize>false</Optimize>
-    <OutputPath>..\Distribution\</OutputPath>
-    <DefineConstants>DEBUG;TRACE</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
-    <WarningLevel>4</WarningLevel>
-    <Prefer32Bit>false</Prefer32Bit>
+
+  <PropertyGroup Condition="'$(KspRuntime)' == 'Retooled'">
+    <DefineConstants>$(DefineConstants);KSP_RETOOLED</DefineConstants>
+    <KopernicusAssembly>Kopernicus.zRetooled.dll</KopernicusAssembly>
   </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
-    <DebugType>pdbonly</DebugType>
-    <Optimize>true</Optimize>
-    <OutputPath>bin\Release\</OutputPath>
-    <DefineConstants>TRACE</DefineConstants>
-    <ErrorReport>prompt</ErrorReport>
-    <WarningLevel>4</WarningLevel>
-    <Prefer32Bit>false</Prefer32Bit>
-  </PropertyGroup>
-  <ItemGroup>
-    <Compile Include="Configs.cs" />
-    <Compile Include="EncounterMathFixer.cs" />
-    <Compile Include="Extensions.cs" />
-    <Compile Include="MapViewFixer.cs" />
-    <Compile Include="OrbitLoader.cs" />
-    <Compile Include="Properties\AssemblyInfo.cs" />
-    <Compile Include="SigmaBinaryLoader.cs" />
-    <Compile Include="SigmaBinary.cs" />
-    <Compile Include="ArchivesFixer.cs" />
-    <Compile Include="KerbinFixer.cs" />
-    <Compile Include="LateFixes.cs" />
-    <Compile Include="SigmaDebugLogger.cs" />
-    <Compile Include="Version.cs" />
+
+  <ItemGroup Condition="'$(KspRuntime)' == 'Retooled'">
+    <Compile Remove="EncounterMathFixer.cs" />
   </ItemGroup>
+
   <ItemGroup>
-    <Reference Include="Assembly-CSharp, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\..\..\[References]\KerbalSpaceProgram\Assembly-CSharp.dll</HintPath>
-    </Reference>
-    <Reference Include="Kopernicus, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\..\..\[References]\Kopernicus\Kopernicus.dll</HintPath>
-    </Reference>
-    <Reference Include="Kopernicus.Parser, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
-      <SpecificVersion>False</SpecificVersion>
-      <HintPath>..\..\..\[References]\Kopernicus\Kopernicus.Parser.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.CoreModule">
-      <HintPath>..\..\..\[References]\KerbalSpaceProgram\UnityEngine.CoreModule.dll</HintPath>
-    </Reference>
+    <Reference Include="Assembly-CSharp" HintPath="$(KspManagedPath)/Assembly-CSharp.dll" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(KspManagedPath)/UnityEngine.CoreModule.dll" />
+    <Reference Include="UnityEngine.UI" HintPath="$(KspManagedPath)/UnityEngine.UI.dll" />
+    <Reference Include="Kopernicus" HintPath="$(KopernicusPluginsPath)/$(KopernicusAssembly)" />
+    <Reference Include="Kopernicus.Parser" HintPath="$(KopernicusPluginsPath)/Kopernicus.Parser.dll" />
+    <!-- KSP resolves these assemblies and their dependencies at runtime. -->
+    <Reference Update="Assembly-CSharp;UnityEngine.CoreModule;UnityEngine.UI;Kopernicus;Kopernicus.Parser"
+               Private="false" ExternallyResolved="true" />
+    <ModConfig Include="../../GameData/SigmaBinary/Configs/**/*" />
   </ItemGroup>
-  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
-  <!-- To modify your build process, add your task inside one of the targets below and uncomment it. 
-       Other similar extension points exist, see Microsoft.Common.targets.
-  <Target Name="BeforeBuild">
+
+  <Target Name="ValidateGameReferences" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(KspRuntime)' != 'Stock' and '$(KspRuntime)' != 'Retooled'"
+           Text="Set KspRuntime to Stock or Retooled." />
+    <Error Condition="!Exists('$(KspManagedPath)/Assembly-CSharp.dll')"
+           Text="Set KspGamePath to the matching KSP installation or set KspManagedPath to its Managed directory." />
+    <Error Condition="!Exists('$(KopernicusPluginsPath)/$(KopernicusAssembly)') or !Exists('$(KopernicusPluginsPath)/Kopernicus.Parser.dll')"
+           Text="Install Kopernicus release-257 or set KopernicusPluginsPath to the release's Plugins directory." />
   </Target>
-  <Target Name="AfterBuild">
+
+  <Target Name="StageGameData" AfterTargets="Build">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(OutputPath)GameData/SigmaBinary/Plugins" />
+    <Copy SourceFiles="@(ModConfig)"
+          DestinationFolder="$(OutputPath)GameData/SigmaBinary/Configs/%(ModConfig.RecursiveDir)" />
   </Target>
-  -->
 </Project>

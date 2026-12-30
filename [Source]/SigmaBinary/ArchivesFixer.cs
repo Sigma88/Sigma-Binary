@@ -53,9 +53,8 @@ namespace SigmaBinaryPlugin
                 barycenter.children.Add(primary);
             }
 
-            MethodInfo AddPlanets = typeof(RnDFixer).GetMethods(BindingFlags.Instance | BindingFlags.NonPublic)?.Skip(2)?.FirstOrDefault();
-            Debug.Log("ArchivesFixer", "MethodInfo.Name is = '" + AddPlanets?.Name + "()', should be = 'AddPlanets()'");
-            AddPlanets.Invoke(Resources.FindObjectsOfTypeAll<RnDFixer>().FirstOrDefault().gameObject, null);
+            MethodInfo addPlanets = typeof(RnDFixer).GetMethod("AddPlanets", BindingFlags.Static | BindingFlags.NonPublic);
+            addPlanets.Invoke(null, null);
             Debug.Log("ArchivesFixer", "End");
         }
 
