@@ -5,7 +5,6 @@ using UnityEngine;
 using Kopernicus;
 using Kopernicus.Configuration;
 using Kopernicus.ConfigParser;
-using Kopernicus.ConfigParser.BuiltinTypeParsers;
 using DrawMode = OrbitRendererBase.DrawMode;
 using DrawIcons = OrbitRendererBase.DrawIcons;
 
@@ -22,14 +21,12 @@ namespace SigmaBinaryPlugin
 
         /// <summary> Dictionary storing the names of the primary and reference bodies for postspawn fixes. <para>Only used for planets with a Kerbin Template.</para> </summary>
         internal static Dictionary<string, string> kerbinFixer = new Dictionary<string, string>();
-        /// <summary> List storing the celestialbodies to remove from the tracking station.</summary>
-        internal static List<CelestialBody> trackingStationFixer = new List<CelestialBody>();
         /// <summary> Dictionary holding the name of a body and the orbital period that needs to be assigned to that body. </summary>
         internal static Dictionary<string, double> periodFixerList = new Dictionary<string, double>();
         /// <summary> Dictionary holding primary and barycenter, needed for fixing the science archives post spawn. </summary>
         internal static Dictionary<PSystemBody, PSystemBody> archivesFixerList = new Dictionary<PSystemBody, PSystemBody>();
-        /// <summary> Dictionary holding the CelestialBody of the orbital marker and the secondary body to fix the behaviour of the orbit lines. </summary>
-        internal static Dictionary<CelestialBody, CelestialBody> mapViewFixerList = new Dictionary<CelestialBody, CelestialBody>();
+        /// <summary> Maps generated orbit marker names to the names of their real secondary bodies. </summary>
+        internal static readonly Dictionary<string, string> orbitMarkerTargets = new Dictionary<string, string>();
         /// <summary> You should never want this to be true. </summary>
         internal static bool IamSad = (Environment.GetCommandLineArgs().Contains("-nyan-nyan") && Environment.GetCommandLineArgs().Contains("-NoFun"));
 
@@ -48,14 +45,22 @@ namespace SigmaBinaryPlugin
         /// <summary> Dictionary holding the secondary Body and the orbit icon color of the barycenter. </summary>
         internal static Dictionary<Body, Color> sigmabinaryIconColor = new Dictionary<Body, Color>();
         /// <summary> Dictionary holding the secondary Body and the orbit draw mode of the barycenter. </summary>
-        internal static Dictionary<Body, EnumParser<DrawMode>> sigmabinaryMode = new Dictionary<Body, EnumParser<DrawMode>>();
+        internal static Dictionary<Body, DrawMode> sigmabinaryMode = new Dictionary<Body, DrawMode>();
         /// <summary> Dictionary holding the secondary Body and the orbit icon mode of the barycenter. </summary>
-        internal static Dictionary<Body, EnumParser<DrawIcons>> sigmabinaryIcon = new Dictionary<Body, EnumParser<DrawIcons>>();
+        internal static Dictionary<Body, DrawIcons> sigmabinaryIcon = new Dictionary<Body, DrawIcons>();
 
         void Start()
         {
+            // Kopernicus injects during the transition out of the loading scene.
+            DontDestroyOnLoad(gameObject);
             Events.OnBodyPostApply.Add(AddBodyToList);
             Events.OnLoaderLoadedAllBodies.Add(ProcessBinaries);
+        }
+
+        void OnDestroy()
+        {
+            Events.OnBodyPostApply.Remove(AddBodyToList);
+            Events.OnLoaderLoadedAllBodies.Remove(ProcessBinaries);
         }
 
         void AddBodyToList(Body body, ConfigNode node)
@@ -195,10 +200,10 @@ namespace SigmaBinaryPlugin
                 Debug.Log("SigmaBinary.SetBarycenter", "description = " + cbBarycenter.bodyDescription);
 
                 // DrawMode and DrawIcons
-                if (sigmabinaryMode.ContainsKey(sbSecondary))
+                if (sigmabinaryMode.TryGetValue(sbSecondary, out DrawMode drawMode))
                 {
-                    cbBarycenter.Set("drawMode", sigmabinaryMode[sbSecondary]);
-                    Debug.Log("SigmaBinary.SetBarycenter", "Barycenter " + sbBarycenter.GeneratedBody.name + " custom orbit 'drawMode' loaded. drawMode = " + sigmabinaryMode[sbSecondary].Value);
+                    cbBarycenter.Set("drawMode", drawMode);
+                    Debug.Log("SigmaBinary.SetBarycenter", "Barycenter " + sbBarycenter.GeneratedBody.name + " custom orbit 'drawMode' loaded. drawMode = " + drawMode);
                 }
                 else if (cbPrimary.Has("drawMode"))
                 {
@@ -207,10 +212,10 @@ namespace SigmaBinaryPlugin
                     cbPrimary.Set("drawMode", DrawMode.REDRAW_AND_RECALCULATE);
                     Debug.Log("SigmaBinary.SetBarycenter", "Primary " + sbPrimary.GeneratedBody.name + " orbit 'drawMode' automatically set. drawMode = " + DrawMode.REDRAW_AND_RECALCULATE);
                 }
-                if (sigmabinaryIcon.ContainsKey(sbSecondary))
+                if (sigmabinaryIcon.TryGetValue(sbSecondary, out DrawIcons drawIcons))
                 {
-                    cbPrimary.Set("drawIcons", sigmabinaryIcon[sbSecondary]);
-                    Debug.Log("SigmaBinary.SetBarycenter", "Primary " + sbPrimary.GeneratedBody.name + " custom orbit 'drawIcons' loaded. drawIcons = " + sigmabinaryIcon[sbSecondary].Value);
+                    cbPrimary.Set("drawIcons", drawIcons);
+                    Debug.Log("SigmaBinary.SetBarycenter", "Primary " + sbPrimary.GeneratedBody.name + " custom orbit 'drawIcons' loaded. drawIcons = " + drawIcons);
                 }
                 else if (cbPrimary.Has("drawIcons"))
                 {
@@ -281,12 +286,7 @@ namespace SigmaBinaryPlugin
 
                 if (sigmabinaryRedrawOrbit.Contains(sbSecondary))
                 {
-                    if (sbOrbit?.GeneratedBody?.celestialBody != null && !trackingStationFixer.Contains(sbOrbit.GeneratedBody.celestialBody))
-                    {
-                        trackingStationFixer.Add(sbOrbit.GeneratedBody.celestialBody);
-                    }
-
-                    mapViewFixerList.Add(sbOrbit.GeneratedBody.celestialBody, cbSecondary);
+                    orbitMarkerTargets.Add(sbOrbit.GeneratedBody.celestialBody.transform.name, cbSecondary.transform.name);
 
                     sbOrbit.GeneratedBody.orbitDriver.orbit =
                         new Orbit
@@ -350,9 +350,9 @@ namespace SigmaBinaryPlugin
                     Debug.Log("SigmaBinary.FixKerbinTemplate", "kerbinFixer[cbPrimary] set to barycenter " + sbBarycenter.GeneratedBody.name);
 
                     // Clear PostSpawnOrbit
-                    if (sbPrimary.GeneratedBody.Has("orbitPatches"))
+                    if (cbPrimary.Has("orbitPatches"))
                     {
-                        sbPrimary.GeneratedBody.Remove("orbitPatches");
+                        cbPrimary.Remove("orbitPatches");
                         Debug.Log("SigmaBinary.FixKerbinTemplate", "Primary " + sbPrimary.GeneratedBody.name + " 'PostSpawnOrbit' node removed, 'kerbinFixer' will handle this.");
                     }
                 }
@@ -421,9 +421,9 @@ namespace SigmaBinaryPlugin
                     Debug.Log("SigmaBinary.OrbitPatcher", "Store original 'referenceBody' " + body.Orbit.ReferenceBody + " of body " + body.GeneratedBody.name + " in 'kerbinFixer'.");
                 }
 
-                if (body?.GeneratedBody?.Has("orbitPatches") == true)
+                ConfigNode patch = body.PostSpawnOrbit;
+                if (patch != null)
                 {
-                    ConfigNode patch = body.GeneratedBody.Get<ConfigNode>("orbitPatches");
                     Debug.Log("SigmaBinary.OrbitPatcher", "Body " + body.GeneratedBody.name + " has a 'PostSpawnOrbit' node.");
 
                     // Fix sphereOfInfluence
@@ -439,15 +439,21 @@ namespace SigmaBinaryPlugin
                     // Patch orbit using the original 'PostSpawnOrbit' node
                     if (patch?.values?.Count > 0)
                     {
-                        // Create a new loader
-                        OrbitLoader loader = new SigmaOrbitLoader(body.GeneratedBody);
-
-                        // Apply the patch to the loader
-                        Parser.LoadObjectFromConfigurationNode(loader, patch, "Kopernicus");
+                        // OrbitLoader's prefab constructor uses the parser's current body.
+                        const string currentBody = "Kopernicus:currentBody";
+                        Parser.SetState(currentBody, () => body);
+                        try
+                        {
+                            Parser.LoadObjectFromConfigurationNode(new OrbitLoader(), patch, "Kopernicus");
+                        }
+                        finally
+                        {
+                            Parser.ClearState(currentBody);
+                        }
                         Debug.Log("SigmaBinary.OrbitPatcher", "Patched orbit of body " + body.GeneratedBody.name + " using 'PostSpawnOrbit' node");
 
                         // Remove 'PostSpawnOrbit' node
-                        body.GeneratedBody.Remove("orbitPatches");
+                        body.CelestialBody.Remove("orbitPatches");
                         Debug.Log("SigmaBinary.OrbitPatcher", "Body " + body.GeneratedBody.name + " 'PostSpawnOrbit' node removed.");
 
                         // If the patch is used to reparent the body
@@ -464,7 +470,7 @@ namespace SigmaBinaryPlugin
 
                                 ConfigNode temp = new ConfigNode();
                                 temp.AddValue("referenceBody", patch.GetValue("referenceBody"));
-                                body.GeneratedBody.Set("orbitPatches", temp);
+                                body.PostSpawnOrbit = temp;
                                 Debug.Log("SigmaBinary.OrbitPatcher", "Body " + body.GeneratedBody.name + " original 'PostSpawnOrbit' node restored.");
                             }
                         }

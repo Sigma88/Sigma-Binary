@@ -10,7 +10,12 @@ namespace SigmaBinaryPlugin
 
         void Awake()
         {
-            UnityEngine.Debug.Log("[SigmaLog] Version Check:   Sigma Binary v" + number);
+#if KSP_RETOOLED
+            const string runtime = "Retooled 1.13.0";
+#else
+            const string runtime = "stock KSP 1.12.5";
+#endif
+            UnityEngine.Debug.Log("[SigmaLog] Version Check:   Sigma Binary v" + number + " (" + runtime + " build)");
         }
     }
 }

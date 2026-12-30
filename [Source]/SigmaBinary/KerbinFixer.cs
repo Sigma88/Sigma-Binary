@@ -10,7 +10,13 @@ namespace SigmaBinaryPlugin
     {
         void Start()
         {
+            DontDestroyOnLoad(gameObject);
             Kopernicus.Events.OnPostFixing.Add(FixKerbins);
+        }
+
+        void OnDestroy()
+        {
+            Kopernicus.Events.OnPostFixing.Remove(FixKerbins);
         }
 
         void FixKerbins()
@@ -43,8 +49,8 @@ namespace SigmaBinaryPlugin
             for (int i = 0; i < targets?.Count; i++)
             {
                 Debug.Log("TrackingStationFixer", "targets[" + i + "] = " + targets[i] + ", celestialbody = " + targets[i]?.celestialBody + ", name = " + targets[i]?.celestialBody?.transform?.name);
-                Debug.Log("TrackingStationFixer", "list contains name = " + SigmaBinary.trackingStationFixer.Contains(targets[i]?.celestialBody));
-                if (SigmaBinary.trackingStationFixer.Contains(targets[i]?.celestialBody) != true)
+                CelestialBody body = targets[i]?.celestialBody;
+                if (body == null || !SigmaBinary.orbitMarkerTargets.ContainsKey(body.transform.name))
                 {
                     Debug.Log("TrackingStationFixer", "MapObject is valid.");
                     validTargets.Add(targets[i]);

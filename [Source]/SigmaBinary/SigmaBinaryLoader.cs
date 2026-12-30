@@ -4,6 +4,8 @@ using Kopernicus.ConfigParser.BuiltinTypeParsers;
 using Kopernicus.ConfigParser.Interfaces;
 using Kopernicus.Configuration;
 using Kopernicus.Configuration.Parsing;
+using DrawMode = OrbitRendererBase.DrawMode;
+using DrawIcons = OrbitRendererBase.DrawIcons;
 
 
 namespace SigmaBinaryPlugin
@@ -69,9 +71,11 @@ namespace SigmaBinaryPlugin
 
         void IParserEventSubscriber.Apply(ConfigNode node)
         {
+#if !KSP_RETOOLED
             Orbit.FindClosestPoints = new Orbit.FindClosestPointsDelegate(EncounterMathFixer.FindClosestPointsRevertedCauseNewOneSucks);
             Orbit.SolveClosestApproach = new Orbit.SolveClosestApproachDelegate(EncounterMathFixer.SolveClosestApproachWithoutComplaining);
             PatchedConics.CheckEncounter = new PatchedConics.CheckEncounterDelegate(EncounterMathFixer.CheckEncounterButDontBitchAboutIt);
+#endif
         }
 
         void IParserEventSubscriber.PostApply(ConfigNode node)
@@ -128,21 +132,21 @@ namespace SigmaBinaryPlugin
     {
         // Orbit Draw Mode
         [ParserTarget("mode", Optional = true)]
-        public EnumParser<OrbitRenderer.DrawMode> mode
+        public EnumParser<DrawMode> mode
         {
             set
             {
-                SigmaBinary.sigmabinaryMode.Add(Parser.GetState<Body>("Kopernicus:currentBody"), value);
+                SigmaBinary.sigmabinaryMode.Add(Parser.GetState<Body>("Kopernicus:currentBody"), value.Value);
             }
         }
 
         // Orbit Icon Mode
         [ParserTarget("icon", Optional = true)]
-        public EnumParser<OrbitRenderer.DrawIcons> icon
+        public EnumParser<DrawIcons> icon
         {
             set
             {
-                SigmaBinary.sigmabinaryIcon.Add(Parser.GetState<Body>("Kopernicus:currentBody"), value);
+                SigmaBinary.sigmabinaryIcon.Add(Parser.GetState<Body>("Kopernicus:currentBody"), value.Value);
             }
         }
 

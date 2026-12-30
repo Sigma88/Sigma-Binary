@@ -10,4 +10,7 @@
 [assembly: AssemblyCulture("")]
 [assembly: KSPAssembly("SigmaBinary", 1, 0)]
 [assembly: KSPAssemblyDependency("Kopernicus", 1, 0)]
+#if KSP_RETOOLED
+[assembly: KSPAssemblyDependency("KSP", 1, 13, 0)]
+#endif
 [assembly: AssemblyVersion("1.0.0")]

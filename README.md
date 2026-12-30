@@ -32,14 +32,24 @@ To report a bug or to ask for support, open an issue on [GitHub](https://github.
 
 This mod can be installed and updated automatically using the [CurseForge App](https://curseforge.overwolf.com/).
 
-To install the mod manually, follow these instructions:
+The stock build supports KSP 1.12.5. The Retooled build supports KSP Retooled 1.13.0 on Unity 6.7. Both builds use [Kopernicus release-257](https://github.com/Kopernicus/Kopernicus/releases/tag/release-257).
 
-**1. Install Manually**
-- Remove any other version of the mod.
-- Unzip the archive directly into the folder 'KSP\GameData'
+For manual installation, use the build for your game version and copy its `GameData/SigmaBinary` folder into your KSP installation.
 
-**2. Uninstall manually**
-- Delete the folder 'KSP\GameData\SigmaBinary'
+Keep one copy of `SigmaBinary.dll` in `GameData`. Before upgrading, remove the old Sigma Binary installation from `GameData/SigmaBinary` or, for older releases, `GameData/Sigma/Binary`.
+
+To uninstall, remove `GameData/SigmaBinary`.
+
+### Build from source
+
+Use the .NET SDK 6.0 or later and the matching KSP installation with Kopernicus release-257.
+
+```powershell
+dotnet build "[Source]/SigmaBinary/SigmaBinary.csproj" -c Release -p:KspRuntime=Stock "-p:KspGamePath=C:/Games/KSP-1.12.5"
+dotnet build "[Source]/SigmaBinary/SigmaBinary.csproj" -c Release -p:KspRuntime=Retooled "-p:KspGamePath=C:/Games/KSP-Retooled"
+```
+
+The staged `GameData` folders are under `[Source]/SigmaBinary/bin/Release/net48` for stock and `[Source]/SigmaBinary/bin/Release/netstandard2.1` for Retooled. For a non-Windows layout or a reference-only build, set `KspManagedPath` to the game's managed assembly directory and `KopernicusPluginsPath` to the release's `GameData/Kopernicus/Plugins` directory.
 
 
 ### License
